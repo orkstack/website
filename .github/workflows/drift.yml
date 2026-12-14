@@ -1,0 +1,132 @@
+# The drift check: `next` built against orkstack's develop (or, by dispatch, one
+# commit of it), to see a doc, a heading or a tool of orkstack that a page of
+# this site no longer matches. It deploys nothing: it names neither Pages, the
+# `github-pages` environment nor `id-token`, and holds `contents: read` only.
+# Red is work for `next`, never a gate on a release. The file is on `main` as
+# well as `next` so a dispatch can name it from the default branch.
+#
+# A run records the orkstack commit it built in its summary and in a
+# `drift.json` artifact; a site release is cut from a `next` commit whose run at
+# the release commit passed (AGENTS.md, "Releasing").
+name: drift
+
+on:
+  push:
+    branches: [next]
+  pull_request:
+    branches: [next]
+  workflow_dispatch:
+    inputs:
+      orkstack_sha:
+        description: "an orkstack commit on its develop to build against (40 hex digits); empty: develop's head"
+        required: false
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: drift-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  next-drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
+        with:
+          path: site
+          persist-credentials: false
+          # check-stable-urls reads the history back to the last pin change.
+          fetch-depth: 0
+      - id: target
+        name: the orkstack commit to build against
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_SHA: ${{ inputs.orkstack_sha }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${INPUT_SHA:-}" ]]; then
+            sha="$(gh api repos/orkstack/orkstack/git/ref/heads/develop --jq '.object.sha')" || { echo "could not read orkstack develop" >&2; exit 1; }
+          else
+            # 1: the shape; 2: it is develop's own history (a commit of a fork is refused); only then 3: a checkout.
+            [[ "$INPUT_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "orkstack_sha is not 40 lowercase hex digits" >&2; exit 1; }
+            status="$(gh api "repos/orkstack/orkstack/compare/develop...$INPUT_SHA" --jq '.status')" || { echo "could not compare $INPUT_SHA with develop" >&2; exit 1; }
+            [[ "$status" == "behind" || "$status" == "identical" ]] || { echo "$INPUT_SHA is not in orkstack develop's history ($status)" >&2; exit 1; }
+            sha="$INPUT_SHA"
+          fi
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "not a commit id: $sha" >&2; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
+        with:
+          repository: orkstack/orkstack
+          ref: ${{ steps.target.outputs.sha }}
+          path: orkstack
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 5
+        with:
+          bun-version: "1.4.4"
+          no-cache: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        timeout-minutes: 5
+        with:
+          node-version: "26.12.0"
+      - name: bun install
+        timeout-minutes: 5
+        working-directory: site
+        run: bun install --frozen-lockfile --ignore-scripts
+      - name: record what was built
+        timeout-minutes: 1
+        env:
+          ORKSTACK_SHA_BUILT: ${{ steps.target.outputs.sha }}
+          SITE_SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          printf '{"orkstack_sha":"%s","site_sha":"%s","event":"%s"}\n' "$ORKSTACK_SHA_BUILT" "$SITE_SHA" "$EVENT" > drift.json
+          echo "built against orkstack $ORKSTACK_SHA_BUILT" >> "$GITHUB_STEP_SUMMARY"
+      # No pin: the `next` build. Every page shows, pages' own links to orkstack's files name `main` or `develop` as the page wrote them.
+      - name: ffprobe and ffmpeg (the recordings' tags and the tests' sample), from a digest-pinned image
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          # jrottenberg/ffmpeg 7.1-ubuntu, by digest: no network, a read-only root, the
+          # workspace read-only and a scratch directory (TMPDIR) read-write, as the runner's user.
+          mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/tmp"
+          for tool in ffprobe ffmpeg; do
+            cat > "$RUNNER_TEMP/bin/$tool" <<WRAP
+          #!/usr/bin/env bash
+          exec docker run --rm --network none --read-only --user "$(id -u):$(id -g)" -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE:ro" -v "$RUNNER_TEMP/tmp:$RUNNER_TEMP/tmp" -w "\$PWD" --entrypoint $tool jrottenberg/ffmpeg@sha256:292a972c60356abd651d9a4f9c808c13e7473f65ad400b7eb99215f4e571931d "\$@"
+          WRAP
+            chmod +x "$RUNNER_TEMP/bin/$tool"
+          done
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "TMPDIR=$RUNNER_TEMP/tmp" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/bin/ffprobe" -version | head -n1
+      - name: check and build
+        timeout-minutes: 20
+        working-directory: site
+        env:
+          ORKSTACK_REQUIRE_FFPROBE: "1"
+          ORKSTACK_DIR: ${{ github.workspace }}/orkstack
+        run: bun run check && bun run build
+      - name: the diagrams the README links are today's render
+        # Report only: a stale diagram is a pull request to orkstack, not a failure of this site.
+        continue-on-error: true
+        timeout-minutes: 5
+        working-directory: site
+        env:
+          ORKSTACK_DIR: ${{ github.workspace }}/orkstack
+        run: bun run diagrams:check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        timeout-minutes: 3
+        with:
+          name: drift-${{ github.run_id }}-${{ github.run_attempt }}
+          path: drift.json
+          retention-days: 30

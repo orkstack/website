@@ -1,0 +1,16 @@
+{
+	"$comment": "sha256 of the exact text of every executable inline script the build may emit; code-owned: a change is reviewed. Regenerate with: node scripts/check-dist-html.mjs --print-hashes",
+	"sha256": [
+		"2af8dcfdbdeb1b26da561e9f59a7c0209ce6f69499faab53f4dff328fed93f46",
+		"2e8b49c1f49ca9a0316e735bf8f7e0000f42de1f1972d037af70e0354b28219c",
+		"31239269508964e84ac8ddfc6d36d95e1d6eb662f5e5528419f1b90370f7ab6c",
+		"560ae070a06f20cdd7a622c9e9f12fd55cba60707094a2e462d15d7c1328b93a",
+		"7ffcc0504ef8b9c737258a78af8410be42687e841d90e2211d82be8de67a7a4a",
+		"b2226a46d2a5393caa937067fcfb8393932bf9762374313da407b624536a0daf",
+		"b9c3df75873d14f22f6e69e7f440afdde2ca60bb7cfe178c3c543e84d4e7ea36",
+		"bfed08df222be82b098aa55808dbbc8268a3910cad2a04b81eb8e184b28de26a",
+		"c04f6c53a007dddbcb8dfe1d39b9280fa6b6127b15941503e3ad541d5fa3b6d3",
+		"c17db23800de57e34c9e07e50f9b988b7be5e744870b8b1f335126ca5563957e",
+		"ede095e23b6caf8b789276f773814244f7aeec619978e5061375ef5a2c745ce4"
+	]
+}

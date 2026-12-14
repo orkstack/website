@@ -1,0 +1,245 @@
+# The site, https://orkstack.io: built and checked on every pull request to
+# main or next and on every push to main, and deployed to GitHub Pages from main only.
+#
+# `main` is pinned to one published release of orkstack/orkstack: ORKSTACK_REF
+# (a vX.Y.Z tag) and ORKSTACK_SHA (that tag's commit). The build checks the
+# release out as a sibling (data, read-only), refuses it unless its commit is
+# the pinned one, and builds every page, citation and check against it. A pull
+# request to `next` is built here against its own pin too; drift.yml builds
+# `next` against orkstack's develop and deploys nothing.
+#
+# `build` and `pin-drift` are the checks the `main` and `next` rulesets require,
+# so a pull request to either branch is built against the pinned release (a
+# `next` pull request is therefore never held up by a change in orkstack's develop:
+# that is drift.yml's advisory job). `deploy` holds the only write permissions in this file and runs no repo code.
+# The real control on who may deploy is the `github-pages` environment, which
+# allows deployments from `main` only; deploy's guards are defence in depth.
+# No step uses `${{ }}` inside `run:`: values reach the shell through `env:`
+# after they are checked against a fixed pattern.
+name: site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, next]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: site-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
+        with:
+          path: site
+          persist-credentials: false
+          # The media budget reads history back to the last pin change.
+          fetch-depth: 0
+      - id: pin
+        name: read the pin
+        timeout-minutes: 1
+        working-directory: site
+        run: |
+          set -euo pipefail
+          # Both files are exactly one value and a newline: a stray byte cannot reset the media budget.
+          [[ "$(wc -l < ORKSTACK_REF)" == "1" && "$(wc -c < ORKSTACK_REF)" -le 16 ]] || { echo "ORKSTACK_REF must be one line" >&2; exit 1; }
+          ref="$(cat ORKSTACK_REF)"
+          sha="$(cat ORKSTACK_SHA)"
+          [[ "$ref" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "ORKSTACK_REF is not a vX.Y.Z tag" >&2; exit 1; }
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "ORKSTACK_SHA is not 40 lowercase hex digits" >&2; exit 1; }
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
+        with:
+          repository: orkstack/orkstack
+          # The tag, never a bare name: a branch of the same name cannot stand in.
+          ref: refs/tags/${{ steps.pin.outputs.ref }}
+          path: orkstack
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 5
+        with:
+          bun-version: "1.4.4"
+          no-cache: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        timeout-minutes: 5
+        with:
+          node-version: "26.12.0"
+      - name: bun install
+        timeout-minutes: 5
+        working-directory: site
+        run: bun install --frozen-lockfile --ignore-scripts
+      - name: the checkout is the pinned release
+        timeout-minutes: 2
+        working-directory: site
+        env:
+          ORKSTACK_DIR: ${{ github.workspace }}/orkstack
+          ORKSTACK_REF: ${{ steps.pin.outputs.ref }}
+          ORKSTACK_SHA: ${{ steps.pin.outputs.sha }}
+        run: node scripts/check-pin.mjs
+      - name: gitleaks (a pinned release, checked by sha256)
+        timeout-minutes: 5
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/gitleaks"
+          mkdir -p "$dir"
+          curl -fsSL --proto '=https' -o "$dir/gitleaks.tgz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $dir/gitleaks.tgz" | sha256sum -c -
+          tar -xzf "$dir/gitleaks.tgz" -C "$dir" gitleaks
+          # The tree as it is, with gitleaks' own defaults, inline `gitleaks:allow` ignored (it skips .git, node_modules and
+          # .svg/.gif files; a person reads those), run from the repository root.
+          cd site
+          "$dir/gitleaks" dir . --no-banner --redact --ignore-gitleaks-allow
+      - name: the media budget
+        timeout-minutes: 2
+        working-directory: site
+        run: bash scripts/check-media-growth.sh
+      - name: ffprobe and ffmpeg (the recordings' tags and the tests' sample), from a digest-pinned image
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          # jrottenberg/ffmpeg 7.1-ubuntu, by digest: no network, a read-only root, the
+          # workspace read-only and a scratch directory (TMPDIR) read-write, as the runner's user.
+          mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/tmp"
+          for tool in ffprobe ffmpeg; do
+            cat > "$RUNNER_TEMP/bin/$tool" <<WRAP
+          #!/usr/bin/env bash
+          exec docker run --rm --network none --read-only --user "$(id -u):$(id -g)" -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE:ro" -v "$RUNNER_TEMP/tmp:$RUNNER_TEMP/tmp" -w "\$PWD" --entrypoint $tool jrottenberg/ffmpeg@sha256:292a972c60356abd651d9a4f9c808c13e7473f65ad400b7eb99215f4e571931d "\$@"
+          WRAP
+            chmod +x "$RUNNER_TEMP/bin/$tool"
+          done
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "TMPDIR=$RUNNER_TEMP/tmp" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/bin/ffprobe" -version | head -n1
+      - name: check and build
+        timeout-minutes: 15
+        working-directory: site
+        env:
+          ORKSTACK_REQUIRE_FFPROBE: "1"
+          ORKSTACK_DIR: ${{ github.workspace }}/orkstack
+          ORKSTACK_REF: ${{ steps.pin.outputs.ref }}
+          ORKSTACK_SHA: ${{ steps.pin.outputs.sha }}
+        run: bun run check && bun run build
+      - name: upload the preview
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-${{ github.run_id }}
+          path: site/dist
+          retention-days: 7
+      - name: upload the Pages artifact
+        if: github.event_name != 'pull_request'
+        timeout-minutes: 2
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site/dist
+
+  # The pin is a published release of orkstack/orkstack, and ORKSTACK_SHA is its
+  # commit as the API names it. The build proves the same of the checkout it
+  # makes; this job holds the files to the release itself.
+  pin-drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
+        with:
+          persist-credentials: false
+          # HEAD^1 is the branch the change goes into: the pin may only move forward from it.
+          fetch-depth: 2
+      - name: the pin is a published release
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          ref="$(cat ORKSTACK_REF)"
+          sha="$(cat ORKSTACK_SHA)"
+          [[ "$ref" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "ORKSTACK_REF is not a vX.Y.Z tag" >&2; exit 1; }
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "ORKSTACK_SHA is not 40 lowercase hex digits" >&2; exit 1; }
+          state="$(gh api "repos/orkstack/orkstack/releases/tags/$ref" --jq '[.draft, .prerelease] | @csv')" || { echo "could not read the release of $ref" >&2; exit 1; }
+          [[ "$state" == "false,false" ]] || { echo "$ref is not a published, non-prerelease release" >&2; exit 1; }
+          # The pin only moves forward: a release older than the one this change goes into is refused (an equal one is the pin staying put).
+          if before="$(git show HEAD^1:ORKSTACK_REF 2>/dev/null)" && [[ "$before" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            top="$(printf '%s\n%s\n' "$before" "$ref" | sort -V | tail -n1)"
+            [[ "$top" == "$ref" ]] || { echo "ORKSTACK_REF moves back from $before to $ref" >&2; exit 1; }
+          fi
+          # `next` never moves the pin on its own: only the merge-back of main (a pull request from this repository's main) may.
+          if [[ "${EVENT:-}" == "pull_request" && "${BASE_REF:-}" == "next" && "${before:-$ref}" != "$ref" ]]; then
+            [[ "$HEAD_REPO" == "$GITHUB_REPOSITORY" && "$HEAD_REF" == "main" ]] || { echo "a pull request to next may not move ORKSTACK_REF ($before -> $ref)" >&2; exit 1; }
+          fi
+          tagged="$(gh api "repos/orkstack/orkstack/commits/$ref" --jq '.sha')" || { echo "could not read the commit of $ref" >&2; exit 1; }
+          [[ "$tagged" == "$sha" ]] || { echo "ORKSTACK_SHA is $sha, $ref is $tagged" >&2; exit 1; }
+          echo "pinned to $ref ($sha)"
+
+  deploy:
+    needs: [build, pin-drift]
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+      # Read only the guard below uses; it checks out nothing and runs no repo code.
+      actions: read
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: guard
+        name: only this workflow, on main's head, with one Pages artifact
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_SHA: ${{ github.sha }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: |
+          set -euo pipefail
+          [[ "$WORKFLOW_REF" == "$REPO/.github/workflows/site.yml@refs/heads/main" ]] || { echo "not site.yml on main: $WORKFLOW_REF" >&2; exit 1; }
+          head="$(gh api "repos/$REPO/git/ref/heads/main" --jq '.object.sha')" || { echo "could not read main" >&2; exit 1; }
+          # A newer push to main has its own run, which deploys it: this one ends green and deploys nothing.
+          if [[ "$head" != "$RUN_SHA" ]]; then
+            echo "main moved on: $head is not $RUN_SHA; a newer run deploys it"
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # The custom domain must be in effect, or every route and asset of the site would 404.
+          pages="$(gh api "repos/$REPO/pages" --jq '[.cname, .build_type] | @csv')" || { echo "could not read the Pages settings" >&2; exit 1; }
+          [[ "$pages" == '"orkstack.io","workflow"' ]] || { echo "Pages is not set to build_type workflow with the custom domain orkstack.io: $pages" >&2; exit 1; }
+          count="$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts" --jq '[.artifacts[] | select(.name == "github-pages")] | length')" || { echo "could not list the run's artifacts" >&2; exit 1; }
+          [[ "$count" == "1" ]] || { echo "expected one github-pages artifact, found $count; to redeploy, dispatch this workflow, never re-run all jobs" >&2; exit 1; }
+          echo "proceed=true" >> "$GITHUB_OUTPUT"
+      - if: steps.guard.outputs.proceed == 'true'
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        timeout-minutes: 3
+      - id: deployment
+        if: steps.guard.outputs.proceed == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        timeout-minutes: 7

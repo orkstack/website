@@ -1,0 +1,10 @@
+# Everything is owned by the maintainer except the two places a release or a
+# page edit lives: a page under content/ and the two pin files. "Require review
+# from Code Owners" is on for `main` and `next`, so a change to a workflow, a
+# script, a dependency, the layout or this file needs the maintainer's own
+# review, while a pin-only release pull request or a page edit does not.
+# A later, more specific line wins, and a pattern with no owner clears ownership.
+*                 @danlsgiga
+/content/
+/ORKSTACK_REF
+/ORKSTACK_SHA

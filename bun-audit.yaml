@@ -1,0 +1,13 @@
+# The advisories .github/workflows/audit.yml sets aside; the twin of the waiver
+# file orkstack keeps for its own JavaScript. bun audit still lists every
+# advisory; the run that fails on a high or critical one passes each
+# vulnerability below to `bun audit --ignore`.
+#
+# A waiver sets one advisory aside in one package, with the maintainer's
+# approval, only when no published version fixes it (`bun audit fix --dry-run`
+# says so). It names the advisory's GHSA id, the package, every version it is
+# found in, and a reason that opens with the date it is reviewed by, at most 30
+# days ahead; past that date it is renewed or removed. Remove a waiver once the
+# fix ships, in the pull request that moves the package to it.
+# None is set aside today: the picomatch advisory (GHSA-fc5q-39xc-vjpf) that was waived here no longer shows in `bun audit`.
+ignore: []

@@ -1,0 +1,24 @@
+# The URLs other repositories link to, by an absolute https://orkstack.io/ address, so a file named here is never
+# renamed, moved or removed (it may be replaced by a better one under the same name). One path under public/ a line.
+# Code-owned: a change to this file is reviewed. scripts/check-stable-urls.mjs holds it, in `bun run check` and the tests:
+# every file exists, is a regular file and fits the README media budgets, every file of media/readme/ is listed,
+# and nothing listed, and no file of media/readme/, at the last commit that moved the pin or at HEAD's first parent is gone
+# (a stable URL is never removed or renamed: to retire one, change this check, in review).
+#
+# The guide's retina screenshots (docs/GETTING_STARTED.md of orkstack):
+media/ui-orkflow-light-2x.webp
+media/ui-orkflow-dark-2x.webp
+media/ui-run-live-light-2x.webp
+media/ui-run-live-dark-2x.webp
+media/ui-fanout-light-2x.webp
+media/ui-fanout-dark-2x.webp
+media/ui-run-finished-light-2x.webp
+media/ui-run-finished-dark-2x.webp
+# The README's logo:
+logo/mark-colour-light.svg
+logo/mark-colour-dark.svg
+# The README's recordings:
+media/readme/cli-quickstart-dark.gif
+media/readme/cli-quickstart-light.gif
+media/readme/ui-demo-dark.webp
+media/readme/ui-demo-light.webp

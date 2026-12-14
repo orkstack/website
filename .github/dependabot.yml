@@ -1,0 +1,44 @@
+version: 2
+
+# Version updates go to `next`, so `next` and `main` do not carry different
+# dependency versions; a release carries them to `main`. A security update is
+# raised by GitHub for the default branch and, if it matters before a release,
+# is an urgent fix to `main` that is merged back into `next` (AGENTS.md).
+# The maintainer merges every Dependabot pull request. Each entry opens at most
+# one pull request a month holding all of its updates. Unverified: that the
+# `ignore` entries below leave security updates alone, as GitHub documents.
+updates:
+  # Every action is pinned by the full commit SHA of a release, with the release
+  # in a comment on the same line (`@<sha> # vX.Y.Z`); Dependabot moves both.
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: next
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: bun
+    directory: /
+    target-branch: next
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      bun:
+        patterns: ["*"]
+    ignore:
+      # The fonts and Playwright follow the orkstack release the site is pinned
+      # to: scripts/check-tokens.mjs holds the fonts to ui/package.json at the
+      # pin, and the media tooling uses the UI's browser image.
+      - dependency-name: "@fontsource-variable/*"
+      - dependency-name: "@playwright/test"
+      # TypeScript 7 drops the compiler API the checks read; held at 6.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: "chore(deps)"

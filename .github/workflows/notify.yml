@@ -1,0 +1,69 @@
+# A daily notice, and the daily drift run. Nothing here deploys or writes to
+# the repository.
+#
+#  - pin-behind goes red when ORKSTACK_REF is older than orkstack's newest
+#    published, non-prerelease release. Red is the notice, not a gate: the site
+#    is released by a site-release pull request under the maintainer's word.
+#  - drift runs drift.yml on `next`, so `next`'s own code runs under
+#    refs/heads/next and never under a schedule's default-branch scope.
+#
+# GitHub disables a schedule after 60 days without repository activity;
+# commits on `next` keep it alive. If the notice stops, dispatch this
+# workflow and drift.yml by hand (README.md).
+name: notify
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  pin-behind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          persist-credentials: false
+      - name: the pin against the newest published release
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ref="$(cat ORKSTACK_REF)"
+          [[ "$ref" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "ORKSTACK_REF is not a vX.Y.Z tag" >&2; exit 1; }
+          # Only fixed fields are read, and only tags of the exact shape are kept.
+          newest="$(gh api repos/orkstack/orkstack/releases --paginate --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' | grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' | sort -V | tail -n1)" || { echo "could not list the releases" >&2; exit 1; }
+          [[ -n "$newest" ]] || { echo "no published release found" >&2; exit 1; }
+          top="$(printf '%s\n%s\n' "$ref" "$newest" | sort -V | tail -n1)"
+          if [[ "$top" != "$ref" ]]; then
+            echo "site pin is behind: $ref, newest release $newest" >&2
+            exit 1
+          fi
+          echo "the pin, $ref, is the newest release or newer"
+
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: run drift.yml on next
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # Until `next` exists there is nothing to run: say so, and stay green.
+          if ! gh api "repos/$GH_REPO/git/ref/heads/next" --silent 2>/dev/null; then
+            echo "there is no next branch yet: nothing to run"
+            exit 0
+          fi
+          gh workflow run drift.yml --ref next
