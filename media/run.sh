@@ -132,11 +132,11 @@ done
 # The quickstart recording shows an apply, in the namespace the quickstart
 # uses. An Orkflow version is immutable and pins the images it was applied
 # against, so a second apply after the images were rebuilt is refused: record it
-# on a stack that has not stored each-fan-out yet. SITE_MEDIA_REAPPLY=1 says the
+# on a stack that has not stored each_fan_out yet. SITE_MEDIA_REAPPLY=1 says the
 # images have not changed since it was stored; the apply then prints the same.
 if [ "$ONLY" != ui ] && [ -z "${SITE_MEDIA_REAPPLY:-}" ] && [[ " ${TAPES[*]} " == *" quickstart "* ]] &&
-	"$REPO/bin/orkctl" --server "$ENGINE" -n default orkflow get each-fan-out >/dev/null 2>&1; then
-	need "each-fan-out is already stored in the default namespace; record on a fresh stack (make reset, make infra-up, make -C images push, make up), or set SITE_MEDIA_REAPPLY=1 if the images have not been rebuilt since"
+	"$REPO/bin/orkctl" --server "$ENGINE" -n default orkflow get each_fan_out >/dev/null 2>&1; then
+	need "each_fan_out is already stored in the default namespace; record on a fresh stack (make reset, make infra-up, make -C images push, make up), or set SITE_MEDIA_REAPPLY=1 if the images have not been rebuilt since"
 fi
 
 WORK="$SITE/.media-work"

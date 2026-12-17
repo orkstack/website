@@ -1,9 +1,9 @@
-# A schedule and a trigger starting runs of each-fan-out, run for real
+# A schedule and a trigger starting runs of each_fan_out, run for real
 # against the local stack by bun run media (media/run.sh), which wraps
 # this tape once per theme with the output paths and a terminal theme made
 # from ui/src/tokens.css. curl is the host's own (run.sh).
 #
-# The setup is hidden: a neutral prompt in /work, each-fan-out created (a
+# The setup is hidden: a neutral prompt in /work, each_fan_out created (a
 # no-op when the quickstart tape stored it already), and the schedule and
 # trigger of an earlier take deleted. orkctl runs through a shell function
 # that also writes its output to a log and, after a trigger create, reads
@@ -27,14 +27,14 @@ Set CursorBlink false
 Hide
 Type "export PS1='$ ' PATH=/work/bin:$PATH && cd /work"
 Enter
-Type "orkctl orkflow create examples/each-fan-out.ork.yaml >/dev/null; orkctl schedule delete nightly >/dev/null 2>&1; for t in $(orkctl trigger list -j | grep -o 'trg-[0-9a-f]*' | sort -u); do orkctl trigger delete $t >/dev/null; done"
+Type "orkctl orkflow create examples/each_fan_out.ork.yaml >/dev/null; orkctl schedule delete nightly >/dev/null 2>&1; for t in $(orkctl trigger list -j | grep -o 'trg-[0-9a-f]*' | sort -u); do orkctl trigger delete $t >/dev/null; done"
 Enter
 Type `orkctl() { command orkctl "$@" | tee /tmp/term.log; if [ "$1 $2" = "trigger create" ]; then URL=$(grep -o "http://[^']*/v1/triggers/trg-[0-9a-f]*" /tmp/term.log | tail -1); SECRET=$(grep -o 'Bearer [0-9a-f]*' /tmp/term.log | tail -1 | cut -d' ' -f2); fi; }; clear`
 Enter
 Sleep 3s
 Show
 
-Type "orkctl schedule create nightly --orkflow each-fan-out --cron '0 2 * * *' --description 'nightly batch'"
+Type "orkctl schedule create nightly --orkflow each_fan_out --cron '0 2 * * *' --description 'nightly batch'"
 Sleep 500ms
 Enter
 Sleep 3.5s
@@ -46,7 +46,7 @@ Sleep 3s
 
 Type "clear"
 Enter
-Type "orkctl trigger create --orkflow each-fan-out --name ci-kickoff --description 'CI kickoff'"
+Type "orkctl trigger create --orkflow each_fan_out --name ci_kickoff --description 'CI kickoff'"
 Sleep 500ms
 Enter
 Sleep 4s
