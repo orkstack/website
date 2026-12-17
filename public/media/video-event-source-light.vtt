@@ -1,7 +1,7 @@
 WEBVTT
 
 00:00.058 --> 00:04.791
-The event source orders runs a NATS source image and starts orders-nats once per created order.
+The event source orders runs a NATS source image and starts orders_nats once per created order.
 
 00:04.791 --> 00:06.371
 An order, A-9ZLC, is published to the stream.

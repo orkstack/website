@@ -1,4 +1,4 @@
-// The HTTP API order-saga and approval-gate call while bun run media records
+// The HTTP API order_saga and approval_gate call while bun run media records
 // them (media/capture.ts). A process of its own: the capture blocks while it waits
 // for a run, and a run must get its answers meanwhile. It takes every request but
 // the shipment of one order, so that order's run fails at a real answer.

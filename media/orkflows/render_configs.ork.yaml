@@ -7,7 +7,7 @@
 # a reader can watch it: the wait is the point of this Orkflow.
 apiVersion: orkstack/v1
 kind: Orkflow
-name: render-configs
+name: render_configs
 version: "0.3.0"
 description: "Render one config file per service, on a pool with room for four at a time."
 

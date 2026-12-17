@@ -7,9 +7,9 @@
 // Every frame shows those runs and nothing else. Most are the examples in
 // examples/, and never one its README marks older. Two are its own
 // (media/orkflows/): `greet`, the one the first tutorial has a reader write, and
-// `render-configs`, which runs on a pool of its own so that items really wait
+// `render_configs`, which runs on a pool of its own so that items really wait
 // for capacity. That pool's Orker is started here and stopped here, and so is
-// the small HTTP API order-saga and approval-gate call.
+// the small HTTP API order_saga and approval_gate call.
 //
 // A screenshot is captured twice per theme, at one and at two device pixels per
 // CSS pixel, and saved losslessly; a page serves the pair as a srcset. Each is a
@@ -66,14 +66,14 @@ const BEARER = process.env.ORK_TOKEN_FILE ? readFileSync(process.env.ORK_TOKEN_F
 const AUTH_HEADERS: Record<string, string> = BEARER ? { Authorization: `Bearer ${BEARER}` } : {};
 const NS = 'default';
 const ORKFLOWS = [
-	'examples/resume-after-failure.ork.yaml',
-	'examples/orders-nats.ork.yaml',
-	'examples/each-fan-out.ork.yaml',
-	'examples/notify-block.ork.yaml',
-	'examples/order-saga.ork.yaml',
-	'examples/approval-gate.ork.yaml',
+	'examples/resume_after_failure.ork.yaml',
+	'examples/orders_nats.ork.yaml',
+	'examples/each_fan_out.ork.yaml',
+	'examples/notify_block.ork.yaml',
+	'examples/order_saga.ork.yaml',
+	'examples/approval_gate.ork.yaml',
 	'site/media/orkflows/greet.ork.yaml',
-	'site/media/orkflows/render-configs.ork.yaml',
+	'site/media/orkflows/render_configs.ork.yaml',
 ];
 // The names above are the manifest's: `site/…` is this repository's tree, anything else the checkout's.
 const orkflowFile = (f: string) => (f.startsWith('site/') ? path.join(site, f.slice('site/'.length)) : f);
@@ -140,24 +140,24 @@ function finished(id: string): void {
 	}
 }
 
-/** A failed run of resume-after-failure: deploy failed and verify never started. */
+/** A failed run of resume_after_failure: deploy failed and verify never started. */
 function failedForResume(): string {
-	const id = submit('resume-after-failure');
+	const id = submit('resume_after_failure');
 	finished(id);
 	return id;
 }
 
-/** The event source the event-source recording follows, made once (examples/orders-nats.source.yaml). */
+/** The event source the event-source recording follows, made once (examples/orders_nats.source.yaml). */
 const SOURCE = 'orders';
 function ensureSource(): void {
 	try {
 		orkctl('event-source', 'get', SOURCE, '-j');
 	} catch {
-		orkctl('event-source', 'create', SOURCE, '-f', 'examples/orders-nats.source.yaml');
+		orkctl('event-source', 'create', SOURCE, '-f', 'examples/orders_nats.source.yaml');
 	}
 }
 
-/** Publish one created order to the local stack's NATS, through its pinned nats-box (examples/orders-nats.ork.yaml). */
+/** Publish one created order to the local stack's NATS, through its pinned nats-box (examples/orders_nats.ork.yaml). */
 function publishOrder(id: string): void {
 	const nats = execFileSync('docker', ['compose', '-f', 'deploy/docker-compose.yml', 'ps', '-q', 'nats'], { cwd: repo, encoding: 'utf8' }).trim();
 	if (!nats) throw new Error('the local stack runs no NATS: make up hosts event sources');
@@ -168,7 +168,7 @@ function publishOrder(id: string): void {
 	execFileSync('docker', ['run', '--rm', '--network', `container:${nats}`, image, 'nats', 'pub', 'orders.created', JSON.stringify({ kind: 'created', id })], { cwd: repo, stdio: 'ignore' });
 }
 
-// The HTTP API order-saga and approval-gate call (media/api-stub.mjs): it listens
+// The HTTP API order_saga and approval_gate call (media/api-stub.mjs): it listens
 // on the default bridge's gateway, which an activity container reaches as
 // host.docker.internal (CONTRIBUTING.md, "Linux hosts"), and refuses one order's
 // shipment. The name is what a recording shows in a run's inputs.
@@ -197,16 +197,16 @@ async function startApi(): Promise<ChildProcess> {
 	return child;
 }
 
-/** A run's input as JSON: order-saga's, for an order the API takes or refuses. */
+/** A run's input as JSON: order_saga's, for an order the API takes or refuses. */
 const sagaInput = (id: string) => ({
 	api,
 	shipping_api: api,
 	notify_url: `${api}/notify`,
 	order: { id, sku: 'sku-7', quantity: 2, amount: '129.00', address: '1 Main St' },
 });
-const submitSaga = (id: string) => submit('order-saga', '--input-json', JSON.stringify(sagaInput(id)));
+const submitSaga = (id: string) => submit('order_saga', '--input-json', JSON.stringify(sagaInput(id)));
 
-/** approval-gate's input: a change to a service it asks an approval for. */
+/** approval_gate's input: a change to a service it asks an approval for. */
 const gateInput = () => ({
 	notify_url: `${api}/notify`,
 	changes: [{ service: 'payments', setting: 'replicas', value: '4' }],
@@ -216,7 +216,7 @@ const gateInput = () => ({
 function failureHistory(): void {
 	const list = JSON.parse(orkctl('run', 'list', '--limit', '100', '-j'));
 	const runs: { orkflowName?: string; status?: string }[] = list.runs ?? [];
-	const ended = (status: string) => runs.some((r) => r.orkflowName === 'order-saga' && r.status === status);
+	const ended = (status: string) => runs.some((r) => r.orkflowName === 'order_saga' && r.status === status);
 	if (!ended('SUCCEEDED')) finished(submitSaga('order-1041'));
 	if (!ended('FAILED')) finished(submitSaga(REFUSED_ORDER));
 }
@@ -224,7 +224,7 @@ function failureHistory(): void {
 /**
  * One Orker for the pool `batch`, with room for four 1-cpu tasks. It is this
  * script's own: the stack's Orker declares no capacity, and a run of
- * render-configs must really wait. Stopped by its own PID in main's finally.
+ * render_configs must really wait. Stopped by its own PID in main's finally.
  */
 async function startBatchOrker(): Promise<ChildProcess> {
 	const root = path.join(work, 'orker-batch');
@@ -447,11 +447,11 @@ interface ShotGroup {
 	take: (views: Views) => Promise<void>;
 }
 
-/** A finished run of each-fan-out, for the screenshots that read one. */
+/** A finished run of each_fan_out, for the screenshots that read one. */
 let finishedFanOut = '';
 function fanOutRun(): string {
 	if (!finishedFanOut) {
-		finishedFanOut = submit('each-fan-out');
+		finishedFanOut = submit('each_fan_out');
 		finished(finishedFanOut);
 	}
 	return finishedFanOut;
@@ -466,10 +466,10 @@ const shotGroups: ShotGroup[] = [
 		name: 'tour-run',
 		size: TOUR,
 		take: async (views) => {
-			const id = await catchLive(views, () => submit('render-configs'), waitingForRoom, () =>
+			const id = await catchLive(views, () => submit('render_configs'), waitingForRoom, () =>
 				shoot(
 					'tour-run',
-					'The run page of render-configs: a note above the graph says items of render are waiting for capacity because every Orker of pool batch is full, and the graph shows services done, render running and manifest pending.',
+					'The run page of render_configs: a note above the graph says items of render are waiting for capacity because every Orker of pool batch is full, and the graph shows services done, render running and manifest pending.',
 					'A real run on a pool at its capacity: the note says what holds it up.',
 					views,
 					(p) => around(p.getByTestId('run-capacity-note'), p.getByTestId('run-drawing')),
@@ -490,7 +490,7 @@ const shotGroups: ShotGroup[] = [
 			await all(views, settled);
 			await shoot(
 				'tour-failed',
-				'The failed run page of order-saga: its header, a banner naming the shipped task and its reason, and the graph with shipped failed and the release, refund, report and notify failure handlers run.',
+				'The failed run page of order_saga: its header, a banner naming the shipped task and its reason, and the graph with shipped failed and the release, refund, report and notify failure handlers run.',
 				'A real failed run: the failed task, its reason and its failure handlers.',
 				views,
 				(p) => around(p.getByTestId('run-header'), p.getByTestId('run-failure-banner'), p.getByTestId('run-drawing')),
@@ -503,7 +503,7 @@ const shotGroups: ShotGroup[] = [
 		// at which it stands at those rows.
 		size: { width: TOUR.width, height: 1072 },
 		take: async (views) => {
-			await all(views, (p) => p.goto(orkflow('each-fan-out', '&tab=edit')));
+			await all(views, (p) => p.goto(orkflow('each_fan_out', '&tab=edit')));
 			await all(views, async (p) => {
 				await p.getByTestId('editor-docs').waitFor();
 				const needs = editorLine(p, '      - list');
@@ -525,7 +525,7 @@ const shotGroups: ShotGroup[] = [
 			await all(views, settled);
 			await shoot(
 				'tour-editor',
-				'The Orkflow editor on each-fan-out: a needs entry that names no task is underlined, the strip under the code says to fix one problem and gives its line, and the panel beside the code lists the shell activity’s keys with their types and descriptions.',
+				'The Orkflow editor on each_fan_out: a needs entry that names no task is underlined, the strip under the code says to fix one problem and gives its line, and the panel beside the code lists the shell activity’s keys with their types and descriptions.',
 				'The editor beside the keys of the activity the cursor is in.',
 				views,
 				(p) => around(p.locator('section.edcard'), p.getByTestId('editor-docs')),
@@ -536,12 +536,12 @@ const shotGroups: ShotGroup[] = [
 		name: 'ui-orkflow',
 		size: WIDE,
 		take: async (views) => {
-			await all(views, (p) => p.goto(orkflow('each-fan-out')));
+			await all(views, (p) => p.goto(orkflow('each_fan_out')));
 			await all(views, (p) => p.getByTestId('orkflow-outputs').waitFor());
 			await all(views, settled);
 			await shoot(
 				'ui-orkflow',
-				'The each-fan-out Orkflow’s page in the OrkStack UI after it was created: its graph of list, convert and merge, its stored version, and its three tasks with their image digests.',
+				'The each_fan_out Orkflow’s page in the OrkStack UI after it was created: its graph of list, convert and merge, its stored version, and its three tasks with their image digests.',
 				'A created Orkflow: an immutable version, every image pinned to a digest.',
 				views,
 				async (p) => {
@@ -557,11 +557,11 @@ const shotGroups: ShotGroup[] = [
 		name: 'ui-run-live',
 		size: NARROW,
 		take: async (views) => {
-			const id = await catchLive(views, () => submit('each-fan-out'), fanningOut, () =>
+			const id = await catchLive(views, () => submit('each_fan_out'), fanningOut, () =>
 				shoot(
 					'ui-run-live',
-					'A run of each-fan-out while it runs: the graph with list done, convert running and merge pending, and the Tasks card with a row for each task and a grid of convert’s items.',
-					'A real run of examples/each-fan-out.ork.yaml, caught while its fan-out runs.',
+					'A run of each_fan_out while it runs: the graph with list done, convert running and merge pending, and the Tasks card with a row for each task and a grid of convert’s items.',
+					'A real run of examples/each_fan_out.ork.yaml, caught while its fan-out runs.',
 					views,
 					(p) => around(p.getByTestId('run-drawing'), tasksCard(p)),
 				),
@@ -583,7 +583,7 @@ const shotGroups: ShotGroup[] = [
 			await all(views, settled);
 			await shoot(
 				'ui-run-finished',
-				'The merge task of a finished each-fan-out run selected on the run page: under its row in the Tasks card, its attempts, Orker, pool, what it reserved, its timing, its phases and its log.',
+				'The merge task of a finished each_fan_out run selected on the run page: under its row in the Tasks card, its attempts, Orker, pool, what it reserved, its timing, its phases and its log.',
 				'A finished run’s task: its log, attempts, timing and phases. Inspect, on the same card, lists its artifacts.',
 				views,
 				(p) => around(tasksCard(p)),
@@ -615,7 +615,7 @@ const shotGroups: ShotGroup[] = [
 		name: 'ui-await',
 		size: WIDE,
 		take: async (views) => {
-			const id = submit('approval-gate', '--input-json', JSON.stringify(gateInput()));
+			const id = submit('approval_gate', '--input-json', JSON.stringify(gateInput()));
 			await all(views, (p) => p.goto(run(id)));
 			await all(views, (p) => p.getByTestId('task-approval-status').filter({ hasText: 'Awaiting' }).waitFor({ timeout: 120_000 }));
 			await all(views, (p) => p.getByTestId('task-approval-resolve').click());
@@ -788,14 +788,14 @@ const takes: Script[] = [
 	{
 		name: 'video-task-waits',
 		title: 'A task waits for room, then runs',
-		alt: 'A screen recording of render-configs on a pool with room for four 1-cpu tasks: four items run and the rest wait, the note above the graph says the pool is full, a card beside the tasks says every cpu of the pool is reserved, and each waiting item starts as a running one ends.',
+		alt: 'A screen recording of render_configs on a pool with room for four 1-cpu tasks: four items run and the rest wait, the note above the graph says the pool is full, a card beside the tasks says every cpu of the pool is reserved, and each waiting item starts as a running one ends.',
 		caption: 'A full pool holds items back; each one starts the moment an Orker has room.',
 		open: async (p) => {
-			await p.goto(orkflow('render-configs'));
+			await p.goto(orkflow('render_configs'));
 			await p.getByTestId('orkflow-submit-run').waitFor();
 		},
 		act: async (t, p) => {
-			await t.say('1', 'One config per service', 'render-configs renders one config file per service, on a pool with room for four at a time.');
+			await t.say('1', 'One config per service', 'render_configs renders one config file per service, on a pool with room for four at a time.');
 			await t.hold(1600);
 			await t.press(p.getByTestId('orkflow-submit-run'));
 			await t.press(p.getByTestId('run-submit-submit'), 0);
@@ -896,7 +896,7 @@ const takes: Script[] = [
 	{
 		name: 'video-why-failed',
 		title: 'Find why a run failed',
-		alt: 'A screen recording of a failed run of order-saga: the banner names shipped and its reason, View stderr opens the task’s own output, the side cards say how it failed and how often, the graph shows its failure handlers ran, and Run again opens with the run’s inputs.',
+		alt: 'A screen recording of a failed run of order_saga: the banner names shipped and its reason, View stderr opens the task’s own output, the side cards say how it failed and how often, the graph shows its failure handlers ran, and Run again opens with the run’s inputs.',
 		caption: 'Open the failed task, read its stderr and how it failed, then run it again.',
 		open: async (p) => {
 			failureHistory();
@@ -907,7 +907,7 @@ const takes: Script[] = [
 			await p.getByTestId('run-failure-banner').waitFor();
 		},
 		act: async (t, p) => {
-			await t.say('1', 'The banner names the task and the reason', 'order-saga failed. The banner names the task and the reason, as a code and in words.');
+			await t.say('1', 'The banner names the task and the reason', 'order_saga failed. The banner names the task and the reason, as a code and in words.');
 			await t.glide(p.getByTestId('run-failure-banner'), true);
 			t.poster();
 			await t.hold(READ);
@@ -934,7 +934,7 @@ const takes: Script[] = [
 	{
 		name: 'video-resume',
 		title: 'Resume a failed run',
-		alt: 'A screen recording of a failed run of resume-after-failure: build succeeded and deploy failed, Resume opens a plan that runs deploy and verify again and keeps build, a reason is given, and the same run resumes and succeeds with build’s result kept.',
+		alt: 'A screen recording of a failed run of resume_after_failure: build succeeded and deploy failed, Resume opens a plan that runs deploy and verify again and keeps build, a reason is given, and the same run resumes and succeeds with build’s result kept.',
 		caption: 'Resume the failed run: what failed, and what follows it, runs again; every other task keeps its result.',
 		open: async (p) => {
 			const id = failedForResume();
@@ -942,7 +942,7 @@ const takes: Script[] = [
 			await status(p, 'Failed');
 		},
 		act: async (t, p) => {
-			await t.say('1', 'build succeeded, deploy failed', 'resume-after-failure failed: build succeeded, deploy failed, and verify never started.');
+			await t.say('1', 'build succeeded, deploy failed', 'resume_after_failure failed: build succeeded, deploy failed, and verify never started.');
 			await t.glide(p.getByTestId('run-drawing'));
 			t.poster();
 			await t.hold(READ);
@@ -967,7 +967,7 @@ const takes: Script[] = [
 	{
 		name: 'video-event-source',
 		title: 'A message starts a run',
-		alt: 'A screen recording of the event source orders: its instance reads the local NATS stream, an order is published, a receipt says the message was accepted and names its run, and the run of orders-nats opens and succeeds for that order.',
+		alt: 'A screen recording of the event source orders: its instance reads the local NATS stream, an order is published, a receipt says the message was accepted and names its run, and the run of orders_nats opens and succeeds for that order.',
 		caption: 'An order arrives on NATS; the event source starts one run for it and leaves a receipt.',
 		open: async (p) => {
 			ensureSource();
@@ -975,7 +975,7 @@ const takes: Script[] = [
 			await p.getByTestId('event-source-instance').first().waitFor({ timeout: 120_000 });
 		},
 		act: async (t, p) => {
-			await t.say('1', 'An event source reads a broker', 'The event source orders runs a NATS source image and starts orders-nats once per created order.');
+			await t.say('1', 'An event source reads a broker', 'The event source orders runs a NATS source image and starts orders_nats once per created order.');
 			await t.glide(p.getByTestId('event-source-instances'));
 			t.poster();
 			await t.hold(READ);
@@ -1005,8 +1005,8 @@ const takes: Script[] = [
 	// ---- The docs'.
 	{
 		name: 'e2e-demo',
-		alt: 'A screen recording of the OrkStack UI: the each-fan-out example is created from the Create Orkflow page, its run is planned and submitted, the run page follows it live until it succeeds, and the merge task’s merged.txt artifact is shown with its provenance.',
-		caption: 'Create, plan and submit, watch, find the artifact: one run of examples/each-fan-out.ork.yaml on the local stack.',
+		alt: 'A screen recording of the OrkStack UI: the each_fan_out example is created from the Create Orkflow page, its run is planned and submitted, the run page follows it live until it succeeds, and the merge task’s merged.txt artifact is shown with its provenance.',
+		caption: 'Create, plan and submit, watch, find the artifact: one run of examples/each_fan_out.ork.yaml on the local stack.',
 		open: async (p) => {
 			await p.goto(`${UI}/orkflows/+new?ns=${NS}`);
 			await p.getByTestId('apply-import').waitFor({ state: 'attached' });
@@ -1015,7 +1015,7 @@ const takes: Script[] = [
 			await t.say('1', 'Create an Orkflow');
 			await t.hold(1200);
 			await t.glide(p.locator('label:has([data-testid="apply-import"])'));
-			await p.getByTestId('apply-import').setInputFiles(path.join(repo, 'examples', 'each-fan-out.ork.yaml'));
+			await p.getByTestId('apply-import').setInputFiles(path.join(repo, 'examples', 'each_fan_out.ork.yaml'));
 			await t.hold(READ);
 			await t.press(p.getByTestId('apply-submit'));
 			await p.getByTestId('orkflow-submit-run').waitFor();
@@ -1044,7 +1044,7 @@ const takes: Script[] = [
 		alt: 'A screen recording of the Orkflow editor: a task’s needs is changed to name a task that does not exist, the engine’s finding appears at that line and in the strip under the code, the problems list opens, and the fix clears it.',
 		caption: 'The editor asks the engine as you type: an unknown task in needs is flagged at its line, and fixing it clears the problem.',
 		open: async (p) => {
-			await p.goto(orkflow('each-fan-out', '&tab=edit'));
+			await p.goto(orkflow('each_fan_out', '&tab=edit'));
 			await p.getByTestId('editor-docs').waitFor();
 			await revealLine(p, editorLine(p, '      - list'));
 		},
@@ -1075,10 +1075,10 @@ const takes: Script[] = [
 	},
 	{
 		name: 'ui-fanout-run',
-		alt: 'A screen recording of a run of each-fan-out: list finishes, convert runs its four items two at a time, merge follows, and one item is opened to show its log and its card.',
+		alt: 'A screen recording of a run of each_fan_out: list finishes, convert runs its four items two at a time, merge follows, and one item is opened to show its log and its card.',
 		caption: 'A fan-out runs one durable item per element, two at a time here; each item has its own attempts and log.',
 		open: async (p) => {
-			await p.goto(orkflow('each-fan-out'));
+			await p.goto(orkflow('each_fan_out'));
 			await p.getByTestId('orkflow-submit-run').waitFor();
 		},
 		act: async (t, p) => {
@@ -1103,10 +1103,10 @@ const takes: Script[] = [
 	},
 	{
 		name: 'ui-await-run',
-		alt: 'A screen recording of an awaited task: approval-gate is submitted with a change to the payments service, the run waits at approval, the resolve dialog is opened, approved is checked and an approver typed, and once it is completed the next task runs and the run succeeds.',
+		alt: 'A screen recording of an awaited task: approval_gate is submitted with a change to the payments service, the run waits at approval, the resolve dialog is opened, approved is checked and an approver typed, and once it is completed the next task runs and the run succeeds.',
 		caption: 'An awaited task holds the run until a person or a system resolves it; completing it starts the next task.',
 		open: async (p) => {
-			await p.goto(orkflow('approval-gate'));
+			await p.goto(orkflow('approval_gate'));
 			await p.getByTestId('orkflow-submit-run').waitFor();
 		},
 		act: async (t, p) => {
@@ -1137,10 +1137,10 @@ const takes: Script[] = [
 	},
 	{
 		name: 'ui-failure',
-		alt: 'A screen recording of order-saga submitted with an order whose shipment the API refuses: shipped fails, the release, refund, report and notify failure handlers run, and the run ends Failed with shipped’s reason, whose failure block and log are then shown.',
+		alt: 'A screen recording of order_saga submitted with an order whose shipment the API refuses: shipped fails, the release, refund, report and notify failure handlers run, and the run ends Failed with shipped’s reason, whose failure block and log are then shown.',
 		caption: 'The API refuses the shipment: shipped fails, the failure handlers release and refund the order, and the run still ends Failed with shipped’s reason.',
 		open: async (p) => {
-			await p.goto(orkflow('order-saga'));
+			await p.goto(orkflow('order_saga'));
 			await p.getByTestId('orkflow-submit-run').waitFor();
 		},
 		act: async (t, p) => {

@@ -1,7 +1,7 @@
 WEBVTT
 
 00:00.054 --> 00:04.747
-resume-after-failure failed: build succeeded, deploy failed, and verify never started.
+resume_after_failure failed: build succeeded, deploy failed, and verify never started.
 
 00:04.747 --> 00:11.604
 Resume shows what will run again and what is kept, before anything runs.

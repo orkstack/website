@@ -19,7 +19,7 @@ const manifestPath = path.join(siteRoot, 'src', 'assets', 'media', 'manifest.jso
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const words = {
 	'cli-quickstart': {
-		alt: 'A terminal recording: orkctl creates the each-fan-out Orkflow, plans it, submits it and watches it to SUCCEEDED, then prints the merge task’s log.',
+		alt: 'A terminal recording: orkctl creates the each_fan_out Orkflow, plans it, submits it and watches it to SUCCEEDED, then prints the merge task’s log.',
 		caption: 'orkctl orkflow create, run plan, run submit -w and run logs, recorded against the local stack: the run finishes with status SUCCEEDED, and the merge task’s log lists the four parts, a to d.',
 	},
 	'cli-activity-test': {
@@ -27,11 +27,11 @@ const words = {
 		caption: 'orkctl activity test against the shell image in the local registry: six checks, all PASS. The checks take about fifty seconds; the recording cuts the wait.',
 	},
 	'cli-schedules-triggers': {
-		alt: 'A terminal recording: orkctl creates a nightly schedule for each-fan-out and fires it once, creates a trigger, curl posts to the trigger’s URL with its secret, and orkctl run list shows the two runs, one started by the schedule and one by the trigger.',
+		alt: 'A terminal recording: orkctl creates a nightly schedule for each_fan_out and fires it once, creates a trigger, curl posts to the trigger’s URL with its secret, and orkctl run list shows the two runs, one started by the schedule and one by the trigger.',
 		caption: 'A schedule fired by hand and a trigger called with curl: run list shows each run’s origin.',
 	},
 	'cli-run-resume': {
-		alt: 'A terminal recording: for a failed run of resume-after-failure, orkctl run resume --dry-run prints which tasks run again and which keep their results, and run resume with a reason resumes the same run and waits until it succeeds.',
+		alt: 'A terminal recording: for a failed run of resume_after_failure, orkctl run resume --dry-run prints which tasks run again and which keep their results, and run resume with a reason resumes the same run and waits until it succeeds.',
 		caption: 'orkctl run resume: the plan first, then the same run resumed to SUCCEEDED.',
 	},
 };

@@ -4,7 +4,7 @@
 # The setup is hidden: a neutral prompt in /work, where the container sees
 # only examples/ and a static orkctl on its PATH. The commands are the
 # README's and docs/GETTING_STARTED.md's, in the namespace they use
-# (`default`). run.sh refuses to record when each-fan-out is already stored there
+# (`default`). run.sh refuses to record when each_fan_out is already stored there
 # and the images may have changed since.
 
 Set Shell "bash"
@@ -29,12 +29,12 @@ Enter
 Sleep 500ms
 Show
 
-Type "orkctl orkflow create examples/each-fan-out.ork.yaml"
+Type "orkctl orkflow create examples/each_fan_out.ork.yaml"
 Sleep 500ms
 Enter
 Sleep 2.5s
 
-Type "orkctl run plan each-fan-out"
+Type "orkctl run plan each_fan_out"
 Sleep 500ms
 Enter
 Sleep 3s
@@ -42,7 +42,7 @@ Sleep 3s
 # The run takes about ten seconds on the local stack. (Wait+Screen stalled
 # the recording in VHS 0.12.1, so this is a fixed pause; the hidden step
 # below waits for the run to end before its logs are read.)
-Type "orkctl run submit each-fan-out -w"
+Type "orkctl run submit each_fan_out -w"
 Sleep 500ms
 Enter
 Sleep 18s

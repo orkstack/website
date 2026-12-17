@@ -1,7 +1,7 @@
 WEBVTT
 
 00:00.059 --> 00:04.782
-The event source orders runs a NATS source image and starts orders-nats once per created order.
+The event source orders runs a NATS source image and starts orders_nats once per created order.
 
 00:04.782 --> 00:06.560
 An order, A-AJI1, is published to the stream.

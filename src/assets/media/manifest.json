@@ -2,19 +2,19 @@
 	"$comment": "Written by bun run media (media/). Do not edit.",
 	"sourceCommit": "bf4fcbdc150300b4c8675415ea74edfb940ceb9d",
 	"orkflows": [
-		"examples/resume-after-failure.ork.yaml",
-		"examples/orders-nats.ork.yaml",
-		"examples/each-fan-out.ork.yaml",
-		"examples/notify-block.ork.yaml",
-		"examples/order-saga.ork.yaml",
-		"examples/approval-gate.ork.yaml",
+		"examples/resume_after_failure.ork.yaml",
+		"examples/orders_nats.ork.yaml",
+		"examples/each_fan_out.ork.yaml",
+		"examples/notify_block.ork.yaml",
+		"examples/order_saga.ork.yaml",
+		"examples/approval_gate.ork.yaml",
 		"site/media/orkflows/greet.ork.yaml",
-		"site/media/orkflows/render-configs.ork.yaml"
+		"site/media/orkflows/render_configs.ork.yaml"
 	],
 	"browserImage": "mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579",
 	"items": {
 		"cli-quickstart": {
-			"alt": "A terminal recording: orkctl creates the each-fan-out Orkflow, plans it, submits it and watches it to SUCCEEDED, then prints the merge task’s log.",
+			"alt": "A terminal recording: orkctl creates the each_fan_out Orkflow, plans it, submits it and watches it to SUCCEEDED, then prints the merge task’s log.",
 			"caption": "orkctl orkflow create, run plan, run submit -w and run logs, recorded against the local stack: the run finishes with status SUCCEEDED, and the merge task’s log lists the four parts, a to d.",
 			"mp4Dark": "cli-quickstart-dark.mp4",
 			"posterDark": "cli-quickstart-dark.webp",
@@ -34,7 +34,7 @@
 			"poster": "cli-activity-test-light.webp"
 		},
 		"cli-schedules-triggers": {
-			"alt": "A terminal recording: orkctl creates a nightly schedule for each-fan-out and fires it once, creates a trigger, curl posts to the trigger’s URL with its secret, and orkctl run list shows the two runs, one started by the schedule and one by the trigger.",
+			"alt": "A terminal recording: orkctl creates a nightly schedule for each_fan_out and fires it once, creates a trigger, curl posts to the trigger’s URL with its secret, and orkctl run list shows the two runs, one started by the schedule and one by the trigger.",
 			"caption": "A schedule fired by hand and a trigger called with curl: run list shows each run’s origin.",
 			"mp4Dark": "cli-schedules-triggers-dark.mp4",
 			"width": 1200,
@@ -44,7 +44,7 @@
 			"poster": "cli-schedules-triggers-light.webp"
 		},
 		"cli-run-resume": {
-			"alt": "A terminal recording: for a failed run of resume-after-failure, orkctl run resume --dry-run prints which tasks run again and which keep their results, and run resume with a reason resumes the same run and waits until it succeeds.",
+			"alt": "A terminal recording: for a failed run of resume_after_failure, orkctl run resume --dry-run prints which tasks run again and which keep their results, and run resume with a reason resumes the same run and waits until it succeeds.",
 			"caption": "orkctl run resume: the plan first, then the same run resumed to SUCCEEDED.",
 			"mp4Dark": "cli-run-resume-dark.mp4",
 			"width": 1200,
@@ -54,7 +54,7 @@
 			"poster": "cli-run-resume-light.webp"
 		},
 		"video-task-waits": {
-			"alt": "A screen recording of render-configs on a pool with room for four 1-cpu tasks: four items run and the rest wait, the note above the graph says the pool is full, a card beside the tasks says every cpu of the pool is reserved, and each waiting item starts as a running one ends.",
+			"alt": "A screen recording of render_configs on a pool with room for four 1-cpu tasks: four items run and the rest wait, the note above the graph says the pool is full, a card beside the tasks says every cpu of the pool is reserved, and each waiting item starts as a running one ends.",
 			"caption": "A full pool holds items back; each one starts the moment an Orker has room.",
 			"title": "A task waits for room, then runs",
 			"duration": "0:50",
@@ -82,7 +82,7 @@
 			"captionsDark": "video-yaml-to-run-dark.vtt"
 		},
 		"video-why-failed": {
-			"alt": "A screen recording of a failed run of order-saga: the banner names shipped and its reason, View stderr opens the task’s own output, the side cards say how it failed and how often, the graph shows its failure handlers ran, and Run again opens with the run’s inputs.",
+			"alt": "A screen recording of a failed run of order_saga: the banner names shipped and its reason, View stderr opens the task’s own output, the side cards say how it failed and how often, the graph shows its failure handlers ran, and Run again opens with the run’s inputs.",
 			"caption": "Open the failed task, read its stderr and how it failed, then run it again.",
 			"title": "Find why a run failed",
 			"duration": "0:29",
@@ -96,7 +96,7 @@
 			"captionsDark": "video-why-failed-dark.vtt"
 		},
 		"video-resume": {
-			"alt": "A screen recording of a failed run of resume-after-failure: build succeeded and deploy failed, Resume opens a plan that runs deploy and verify again and keeps build, a reason is given, and the same run resumes and succeeds with build’s result kept.",
+			"alt": "A screen recording of a failed run of resume_after_failure: build succeeded and deploy failed, Resume opens a plan that runs deploy and verify again and keeps build, a reason is given, and the same run resumes and succeeds with build’s result kept.",
 			"caption": "Resume the failed run: what failed, and what follows it, runs again; every other task keeps its result.",
 			"title": "Resume a failed run",
 			"duration": "0:24",
@@ -110,7 +110,7 @@
 			"captionsDark": "video-resume-dark.vtt"
 		},
 		"video-event-source": {
-			"alt": "A screen recording of the event source orders: its instance reads the local NATS stream, an order is published, a receipt says the message was accepted and names its run, and the run of orders-nats opens and succeeds for that order.",
+			"alt": "A screen recording of the event source orders: its instance reads the local NATS stream, an order is published, a receipt says the message was accepted and names its run, and the run of orders_nats opens and succeeds for that order.",
 			"caption": "An order arrives on NATS; the event source starts one run for it and leaves a receipt.",
 			"title": "A message starts a run",
 			"duration": "0:17",
@@ -124,8 +124,8 @@
 			"captionsDark": "video-event-source-dark.vtt"
 		},
 		"e2e-demo": {
-			"alt": "A screen recording of the OrkStack UI: the each-fan-out example is created from the Create Orkflow page, its run is planned and submitted, the run page follows it live until it succeeds, and the merge task’s merged.txt artifact is shown with its provenance.",
-			"caption": "Create, plan and submit, watch, find the artifact: one run of examples/each-fan-out.ork.yaml on the local stack.",
+			"alt": "A screen recording of the OrkStack UI: the each_fan_out example is created from the Create Orkflow page, its run is planned and submitted, the run page follows it live until it succeeds, and the merge task’s merged.txt artifact is shown with its provenance.",
+			"caption": "Create, plan and submit, watch, find the artifact: one run of examples/each_fan_out.ork.yaml on the local stack.",
 			"width": 1280,
 			"height": 800,
 			"mp4": "e2e-demo-light.mp4",
@@ -148,7 +148,7 @@
 			"captionsDark": "ui-editor-dark.vtt"
 		},
 		"ui-fanout-run": {
-			"alt": "A screen recording of a run of each-fan-out: list finishes, convert runs its four items two at a time, merge follows, and one item is opened to show its log and its card.",
+			"alt": "A screen recording of a run of each_fan_out: list finishes, convert runs its four items two at a time, merge follows, and one item is opened to show its log and its card.",
 			"caption": "A fan-out runs one durable item per element, two at a time here; each item has its own attempts and log.",
 			"width": 1280,
 			"height": 800,
@@ -160,7 +160,7 @@
 			"captionsDark": "ui-fanout-run-dark.vtt"
 		},
 		"ui-await-run": {
-			"alt": "A screen recording of an awaited task: approval-gate is submitted with a change to the payments service, the run waits at approval, the resolve dialog is opened, approved is checked and an approver typed, and once it is completed the next task runs and the run succeeds.",
+			"alt": "A screen recording of an awaited task: approval_gate is submitted with a change to the payments service, the run waits at approval, the resolve dialog is opened, approved is checked and an approver typed, and once it is completed the next task runs and the run succeeds.",
 			"caption": "An awaited task holds the run until a person or a system resolves it; completing it starts the next task.",
 			"width": 1280,
 			"height": 800,
@@ -172,7 +172,7 @@
 			"captionsDark": "ui-await-run-dark.vtt"
 		},
 		"ui-failure": {
-			"alt": "A screen recording of order-saga submitted with an order whose shipment the API refuses: shipped fails, the release, refund, report and notify failure handlers run, and the run ends Failed with shipped’s reason, whose failure block and log are then shown.",
+			"alt": "A screen recording of order_saga submitted with an order whose shipment the API refuses: shipped fails, the release, refund, report and notify failure handlers run, and the run ends Failed with shipped’s reason, whose failure block and log are then shown.",
 			"caption": "The API refuses the shipment: shipped fails, the failure handlers release and refund the order, and the run still ends Failed with shipped’s reason.",
 			"width": 1280,
 			"height": 800,
@@ -184,7 +184,7 @@
 			"captionsDark": "ui-failure-dark.vtt"
 		},
 		"tour-run": {
-			"alt": "The run page of render-configs: a note above the graph says items of render are waiting for capacity because every Orker of pool batch is full, and the graph shows services done, render running and manifest pending.",
+			"alt": "The run page of render_configs: a note above the graph says items of render are waiting for capacity because every Orker of pool batch is full, and the graph shows services done, render running and manifest pending.",
 			"caption": "A real run on a pool at its capacity: the note says what holds it up.",
 			"width": 1150,
 			"height": 301,
@@ -194,7 +194,7 @@
 			"dark2x": "tour-run-dark-2x.webp"
 		},
 		"tour-failed": {
-			"alt": "The failed run page of order-saga: its header, a banner naming the shipped task and its reason, and the graph with shipped failed and the release, refund, report and notify failure handlers run.",
+			"alt": "The failed run page of order_saga: its header, a banner naming the shipped task and its reason, and the graph with shipped failed and the release, refund, report and notify failure handlers run.",
 			"caption": "A real failed run: the failed task, its reason and its failure handlers.",
 			"width": 1150,
 			"height": 563,
@@ -204,7 +204,7 @@
 			"dark2x": "tour-failed-dark-2x.webp"
 		},
 		"tour-editor": {
-			"alt": "The Orkflow editor on each-fan-out: a needs entry that names no task is underlined, the strip under the code says to fix one problem and gives its line, and the panel beside the code lists the shell activity’s keys with their types and descriptions.",
+			"alt": "The Orkflow editor on each_fan_out: a needs entry that names no task is underlined, the strip under the code says to fix one problem and gives its line, and the panel beside the code lists the shell activity’s keys with their types and descriptions.",
 			"caption": "The editor beside the keys of the activity the cursor is in.",
 			"width": 1150,
 			"height": 835,
@@ -214,7 +214,7 @@
 			"dark2x": "tour-editor-dark-2x.webp"
 		},
 		"ui-orkflow": {
-			"alt": "The each-fan-out Orkflow’s page in the OrkStack UI after it was created: its graph of list, convert and merge, its stored version, and its three tasks with their image digests.",
+			"alt": "The each_fan_out Orkflow’s page in the OrkStack UI after it was created: its graph of list, convert and merge, its stored version, and its three tasks with their image digests.",
 			"caption": "A created Orkflow: an immutable version, every image pinned to a digest.",
 			"width": 990,
 			"height": 644,
@@ -224,8 +224,8 @@
 			"dark2x": "ui-orkflow-dark-2x.webp"
 		},
 		"ui-run-live": {
-			"alt": "A run of each-fan-out while it runs: the graph with list done, convert running and merge pending, and the Tasks card with a row for each task and a grid of convert’s items.",
-			"caption": "A real run of examples/each-fan-out.ork.yaml, caught while its fan-out runs.",
+			"alt": "A run of each_fan_out while it runs: the graph with list done, convert running and merge pending, and the Tasks card with a row for each task and a grid of convert’s items.",
+			"caption": "A real run of examples/each_fan_out.ork.yaml, caught while its fan-out runs.",
 			"width": 830,
 			"height": 1165,
 			"light": "ui-run-live-light.webp",
@@ -234,7 +234,7 @@
 			"dark2x": "ui-run-live-dark-2x.webp"
 		},
 		"ui-run-finished": {
-			"alt": "The merge task of a finished each-fan-out run selected on the run page: under its row in the Tasks card, its attempts, Orker, pool, what it reserved, its timing, its phases and its log.",
+			"alt": "The merge task of a finished each_fan_out run selected on the run page: under its row in the Tasks card, its attempts, Orker, pool, what it reserved, its timing, its phases and its log.",
 			"caption": "A finished run’s task: its log, attempts, timing and phases. Inspect, on the same card, lists its artifacts.",
 			"width": 630,
 			"height": 901,
