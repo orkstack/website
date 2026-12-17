@@ -1,9 +1,9 @@
-# A failed run of resume-after-failure resumed from the terminal, run for real
+# A failed run of resume_after_failure resumed from the terminal, run for real
 # against the local stack by bun run media (media/run.sh), which wraps
 # this tape once per theme with the output paths and a terminal theme made
 # from ui/src/tokens.css.
 #
-# The setup is hidden: a neutral prompt in /work, resume-after-failure created
+# The setup is hidden: a neutral prompt in /work, resume_after_failure created
 # (a no-op when it is stored already), and one run of it submitted and watched
 # until it failed, its id kept in RUN. The take shows the resume's plan, and the
 # resume itself, watched until the same run succeeds.
@@ -20,7 +20,7 @@ Set CursorBlink false
 Hide
 Type "export PS1='$ ' PATH=/work/bin:$PATH && cd /work"
 Enter
-Type "orkctl orkflow create examples/resume-after-failure.ork.yaml >/dev/null; RUN=$(orkctl run submit resume-after-failure -j | grep -o 'ork-[0-9a-z-]*' | head -1) && orkctl run watch $RUN >/dev/null 2>&1; clear"
+Type "orkctl orkflow create examples/resume_after_failure.ork.yaml >/dev/null; RUN=$(orkctl run submit resume_after_failure -j | grep -o 'ork-[0-9a-z-]*' | head -1) && orkctl run watch $RUN >/dev/null 2>&1; clear"
 Enter
 Sleep 60s
 Show

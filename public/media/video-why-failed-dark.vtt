@@ -1,7 +1,7 @@
 WEBVTT
 
 00:00.103 --> 00:04.825
-order-saga failed. The banner names the task and the reason, as a code and in words.
+order_saga failed. The banner names the task and the reason, as a code and in words.
 
 00:04.825 --> 00:11.358
 View stderr opens the failed task’s own output: the API answered 503.

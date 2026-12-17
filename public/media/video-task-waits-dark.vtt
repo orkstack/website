@@ -1,7 +1,7 @@
 WEBVTT
 
 00:00.054 --> 00:13.685
-render-configs renders one config file per service, on a pool with room for four at a time.
+render_configs renders one config file per service, on a pool with room for four at a time.
 
 00:13.685 --> 00:19.206
 The pool is full, so the other items wait for capacity. The note above the graph says why.
