@@ -19,11 +19,11 @@
 		"test": "node scripts/run-tests.mjs"
 	},
 	"dependencies": {
-		"@astrojs/starlight": "0.43.1",
+		"@astrojs/starlight": "0.43.4",
 		"@fontsource-variable/inter": "5.3.0",
 		"@fontsource-variable/jetbrains-mono": "5.3.0",
-		"astro": "7.4.12",
-		"dompurify": "3.5.1",
+		"astro": "7.5.4",
+		"dompurify": "3.5.2",
 		"entities": "9.0.0",
 		"github-slugger": "2.0.0",
 		"jsdom": "31.3.0",
@@ -31,8 +31,8 @@
 		"parse5": "8.1.1",
 		"remark-gfm": "4.0.1",
 		"remark-parse": "11.0.0",
-		"sharp": "0.35.5",
-		"starlight-links-validator": "0.27.0",
+		"sharp": "0.35.6",
+		"starlight-links-validator": "0.27.2",
 		"unified": "11.0.5",
 		"unist-util-visit": "5.2.0",
 		"yaml": "2.9.1"
